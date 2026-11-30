@@ -1,0 +1,52 @@
+server:
+  port: ${SERVER_PORT:8087}
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  shutdown: graceful
+spring:
+  application:
+    name: programas-service
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5439/ted_programas}
+    username: ${SPRING_DATASOURCE_USERNAME:ted_programas}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${spring.application.instance_id:${random.uuid}}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+ted:
+  internal-token: ${TED_INTERNAL_TOKEN:}
+  session-cookie-name: ${TED_SESSION_COOKIE_NAME:JSESSIONID}
+  servicos:
+    identidade: ${TED_IDENTIDADE_URL:http://identidade-service}
+    docentes: ${TED_DOCENTES_URL:http://docentes-service}
+    cursos: ${TED_CURSOS_URL:http://cursos-service}
+    disciplinas: ${TED_DISCIPLINAS_URL:http://disciplinas-service}
+  http:
+    connect-timeout: ${TED_HTTP_CONNECT_TIMEOUT:2s}
+    read-timeout: ${TED_HTTP_READ_TIMEOUT:5s}

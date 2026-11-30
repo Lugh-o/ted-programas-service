@@ -1,0 +1,144 @@
+openapi: 3.0.3
+info:
+  title: Programas e Bibliografia TED
+  version: 0.1.0
+  description: Contrato público preservado da primeira etapa. Sessão e CSRF são validados pela Identidade.
+servers:
+  - url: /
+paths:
+  /api/programas-disciplinas:
+    post:
+      summary: Cadastrar programa
+      security: [{sessao: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProgramaCadastro'}
+      responses:
+        '201':
+          description: Programa aguardando análise
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Programa'}
+  /api/programas-disciplinas/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer, format: int64}}]
+    get:
+      summary: Consultar programa
+      security: [{sessao: []}]
+      responses:
+        '200': {description: Programa, content: {application/json: {schema: {$ref: '#/components/schemas/Programa'}}}}
+    put:
+      summary: Atualizar programa
+      security: [{sessao: [], csrf: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProgramaCadastro'}}}}
+      responses:
+        '200': {description: Programa atualizado, content: {application/json: {schema: {$ref: '#/components/schemas/Programa'}}}}
+    delete:
+      summary: Inativar programa sem apagar histórico
+      security: [{sessao: [], csrf: []}]
+      responses:
+        '204': {description: Inativado}
+  /api/programas-disciplinas/disciplina/{disciplinaId}:
+    get:
+      summary: Consultar por disciplina
+      security: [{sessao: []}]
+      parameters: [{name: disciplinaId, in: path, required: true, schema: {type: integer, format: int64}}]
+      responses:
+        '200': {description: Programa, content: {application/json: {schema: {$ref: '#/components/schemas/Programa'}}}}
+  /api/programas-disciplinas/aguardando:
+    get:
+      summary: Listar pendentes para o revisor
+      security: [{sessao: []}]
+      responses:
+        '200': {description: Lista, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Programa'}}}}}
+  /api/programas-disciplinas/validados:
+    get:
+      summary: Listar programas aprovados
+      security: [{sessao: []}]
+      responses:
+        '200': {description: Lista, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Programa'}}}}}
+  /api/programas-disciplinas/meus:
+    get:
+      summary: Listar programas do usuário autenticado
+      security: [{sessao: []}]
+      responses:
+        '200': {description: Lista, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Programa'}}}}}
+  /api/programas-disciplinas/{id}/iniciar-analise:
+    patch:
+      summary: Assumir análise
+      security: [{sessao: [], csrf: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, format: int64}}]
+      responses:
+        '200': {description: Em análise, content: {application/json: {schema: {$ref: '#/components/schemas/Programa'}}}}
+  /api/programas-disciplinas/{id}/aprovar:
+    patch:
+      summary: Aprovar programa
+      security: [{sessao: [], csrf: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, format: int64}}]
+      responses:
+        '200': {description: Validado, content: {application/json: {schema: {$ref: '#/components/schemas/Programa'}}}}
+  /api/programas-disciplinas/{id}/reprovar:
+    patch:
+      summary: Reprovar com justificativa
+      security: [{sessao: [], csrf: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: integer, format: int64}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [justificativa]
+              properties: {justificativa: {type: string, maxLength: 2000}}
+      responses:
+        '200': {description: Invalidado, content: {application/json: {schema: {$ref: '#/components/schemas/Programa'}}}}
+components:
+  securitySchemes:
+    sessao: {type: apiKey, in: cookie, name: JSESSIONID}
+    csrf: {type: apiKey, in: header, name: X-CSRF-TOKEN}
+  schemas:
+    Referencia:
+      type: object
+      required: [titulo, autoria, localPublicacao, editora, anoPublicacao]
+      properties:
+        titulo: {type: string, maxLength: 300}
+        subtitulo: {type: string, maxLength: 300}
+        autoria: {type: string, maxLength: 300}
+        edicao: {type: string, maxLength: 50}
+        localPublicacao: {type: string, maxLength: 150}
+        editora: {type: string, maxLength: 150}
+        anoPublicacao: {type: integer, minimum: 1, maximum: 9999}
+        link: {type: string, maxLength: 1000}
+    ProgramaCadastro:
+      type: object
+      required: [disciplinaId, preRequisitoIds, objetivo, ementa, competenciasHabilidades, unidade1, unidade2, metodologia, processoAvaliacao, bibliografiaBasica, bibliografiaComplementar]
+      properties:
+        disciplinaId: {type: integer, format: int64, minimum: 1}
+        semestreCurso: {type: integer, minimum: 1}
+        preRequisitoIds: {type: array, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+        objetivo: {type: string}
+        ementa: {type: string}
+        competenciasHabilidades: {type: string}
+        unidade1: {type: array, minItems: 1, items: {type: string, maxLength: 250}}
+        unidade2: {type: array, minItems: 1, items: {type: string, maxLength: 250}}
+        metodologia: {type: string}
+        processoAvaliacao: {type: string}
+        bibliografiaBasica: {type: array, minItems: 3, maxItems: 3, items: {$ref: '#/components/schemas/Referencia'}}
+        bibliografiaComplementar: {type: array, minItems: 5, maxItems: 5, items: {$ref: '#/components/schemas/Referencia'}}
+    Programa:
+      allOf:
+        - {$ref: '#/components/schemas/ProgramaCadastro'}
+        - type: object
+          properties:
+            id: {type: integer, format: int64}
+            status: {type: string, enum: [AGUARDANDO, EM_ANALISE, VALIDADO, INVALIDADO]}
+            criadoEm: {type: string, format: date-time}
+            criadoPor: {type: string}
+            emAnalisePor: {type: string}
+            decididoPor: {type: string}
+            decididoEm: {type: string, format: date-time}
+            justificativaReprovacao: {type: string}
+            ativo: {type: boolean}
+            atualizadoEm: {type: string, format: date-time}
+            inativadoEm: {type: string, format: date-time}
