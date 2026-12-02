@@ -50,3 +50,6 @@ ted:
   http:
     connect-timeout: ${TED_HTTP_CONNECT_TIMEOUT:2s}
     read-timeout: ${TED_HTTP_READ_TIMEOUT:5s}
+  auditoria:
+    url: ${TED_AUDITORIA_URL:http://auditoria-service}
+    intervalo-ms: ${TED_AUDITORIA_INTERVALO_MS:5000}

@@ -2,6 +2,7 @@ package com.ucsal.ted.programas.aplicacao;
 
 import com.ucsal.ted.programas.aplicacao.dto.*;
 import com.ucsal.ted.programas.dominio.*;
+import com.ucsal.ted.programas.infraestrutura.auditoria.AuditoriaOutbox;
 import com.ucsal.ted.programas.infraestrutura.integracao.*;
 import com.ucsal.ted.programas.infraestrutura.persistencia.*;
 import com.ucsal.ted.programas.infraestrutura.seguranca.UsuarioAutenticado;
@@ -21,12 +22,15 @@ public class ProgramaDisciplinaService {
     private final ProgramaDisciplinaRepository programas;
     private final AssuntoProgramaRepository assuntos;
     private final Dependencias dependencias;
+    private final AuditoriaOutbox auditoria;
 
     public ProgramaDisciplinaService(ProgramaDisciplinaRepository programas,
-                                     AssuntoProgramaRepository assuntos, Dependencias dependencias) {
+                                     AssuntoProgramaRepository assuntos, Dependencias dependencias,
+                                     AuditoriaOutbox auditoria) {
         this.programas = programas;
         this.assuntos = assuntos;
         this.dependencias = dependencias;
+        this.auditoria = auditoria;
     }
 
     @Transactional
@@ -40,7 +44,9 @@ public class ProgramaDisciplinaService {
                 request.objetivo(), request.ementa(), request.competenciasHabilidades(),
                 request.metodologia(), request.processoAvaliacao(), usuario(auth).email(), usuario(auth).id());
         preencher(programa, request);
-        return salvar(programa);
+        ProgramaResponse resposta = salvar(programa);
+        auditoria.registrar("CADASTRO", "POST", "/api/programas-disciplinas", resposta.id(), 201);
+        return resposta;
     }
 
     @Transactional(readOnly = true)
@@ -75,7 +81,9 @@ public class ProgramaDisciplinaService {
         programa.atualizarDados(request.semestreCurso(), pre, request.objetivo(), request.ementa(),
                 request.competenciasHabilidades(), request.metodologia(), request.processoAvaliacao());
         preencher(programa, request);
-        return salvar(programa);
+        ProgramaResponse resposta = salvar(programa);
+        auditoria.registrar("ALTERACAO", "PUT", "/api/programas-disciplinas/{id}", id, 200);
+        return resposta;
     }
 
     @Transactional
@@ -86,6 +94,7 @@ public class ProgramaDisciplinaService {
         if (!programa.isAtivo()) conflito("Programa já está inativo");
         programa.inativar();
         programas.saveAndFlush(programa);
+        auditoria.registrar("REMOCAO", "DELETE", "/api/programas-disciplinas/{id}", id, 204);
     }
 
     @Transactional(readOnly = true)
@@ -121,7 +130,9 @@ public class ProgramaDisciplinaService {
         verificarRevisor(auth, programa);
         if (programa.getStatus() != StatusPrograma.AGUARDANDO) conflito("Programa não está aguardando análise");
         programa.iniciarAnalise(usuario(auth).email(), usuario(auth).id());
-        return salvar(programa);
+        ProgramaResponse resposta = salvar(programa);
+        auditoria.registrar("ALTERACAO", "PATCH", "/api/programas-disciplinas/{id}/iniciar-analise", id, 200);
+        return resposta;
     }
 
     @Transactional
@@ -131,7 +142,9 @@ public class ProgramaDisciplinaService {
         verificarRevisor(auth, programa);
         verificarDecisao(auth, programa);
         programa.aprovar(usuario(auth).email());
-        return salvar(programa);
+        ProgramaResponse resposta = salvar(programa);
+        auditoria.registrar("ALTERACAO", "PATCH", "/api/programas-disciplinas/{id}/aprovar", id, 200);
+        return resposta;
     }
 
     @Transactional
@@ -141,7 +154,9 @@ public class ProgramaDisciplinaService {
         verificarRevisor(auth, programa);
         verificarDecisao(auth, programa);
         programa.reprovar(usuario(auth).email(), justificativa);
-        return salvar(programa);
+        ProgramaResponse resposta = salvar(programa);
+        auditoria.registrar("ALTERACAO", "PATCH", "/api/programas-disciplinas/{id}/reprovar", id, 200);
+        return resposta;
     }
 
     private ProgramaResponse salvar(ProgramaDisciplina programa) {
